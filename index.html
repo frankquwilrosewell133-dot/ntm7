@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NTM7 — Night Time Mist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#060608;
+    --dark:#0d0d13;
+    --panel:#15151e;
+    --mid:#262633;
+    --border:#33334a;
+    --fog:#9b9bb3;
+    --fog-dim:#5c5c74;
+    --white:#f5f5fa;
+    --lantern:#5b7cff;
+    --lantern-dim:#33438f;
+    --teal:#a855f7;
+    --ember:#f2c14e;
+    --danger:#f2556b;
+    --gradient: linear-gradient(100deg, #4f8bff 0%, #7c6bff 45%, #b855f7 100%);
+    --font-display:'Anton', sans-serif;
+    --font-script:'Caveat', cursive;
+    --font-body:'Manrope', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--void); color:var(--white); font-family:var(--font-body);
+    min-height:100vh; overflow-x:hidden; position:relative;
+  }
+  .mist-layer{ position:fixed; inset:0; pointer-events:none; z-index:0; opacity:0.55; }
+  .mist-layer.l1{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(91,124,255,0.12), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 10%, rgba(168,85,247,0.12), transparent 60%);
+    animation: drift1 40s ease-in-out infinite alternate;
+  }
+  .mist-layer.l2{ background: radial-gradient(ellipse 1200px 600px at 50% 100%, rgba(38,38,51,0.6), transparent 70%); }
+  @keyframes drift1{ 0%{transform:translateX(-20px) translateY(0);} 100%{transform:translateX(30px) translateY(20px);} }
+  @media (prefers-reduced-motion: reduce){ .mist-layer.l1{animation:none;} }
+
+  .app{ position:relative; z-index:1; display:flex; min-height:100vh; }
+
+  .sidebar{
+    width:240px; flex-shrink:0; background:var(--dark); border-right:1px solid var(--border);
+    padding:26px 16px; display:flex; flex-direction:column; gap:24px; position:sticky; top:0; height:100vh;
+  }
+  .brand .mark{
+    font-family:var(--font-display); font-size:32px; letter-spacing:1px; text-transform:uppercase;
+    background:var(--gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; line-height:0.9;
+  }
+  .brand .sub{ font-family:var(--font-script); font-weight:700; font-size:15px; margin-top:4px; }
+  .brand .loc{ font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--fog-dim); margin-top:6px; }
+
+  nav.tabs{ display:flex; flex-direction:column; gap:2px; }
+  nav.tabs button{
+    all:unset; cursor:pointer; display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:8px; font-size:14px; font-weight:700; color:var(--fog);
+    transition: background 0.15s, color 0.15s;
+  }
+  nav.tabs button .ic{ font-size:15px; width:18px; text-align:center; }
+  nav.tabs button:hover{ background:rgba(91,124,255,0.08); color:var(--white); }
+  nav.tabs button.active{
+    background:linear-gradient(90deg, rgba(91,124,255,0.16), rgba(168,85,247,0.03));
+    color:var(--white); box-shadow: inset 2px 0 0 var(--lantern);
+  }
+  .whoami{
+    margin-top:auto; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--panel);
+  }
+  .whoami .lbl{ font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--fog-dim); margin-bottom:6px; }
+  .whoami .name{ font-weight:800; font-size:14px; }
+  .whoami button{ all:unset; cursor:pointer; font-size:11px; color:var(--lantern); margin-top:6px; font-weight:700; }
+
+  main{ flex:1; padding:34px 40px 80px; max-width:900px; }
+  .page-head{ margin-bottom:26px; }
+  .eyebrow{ font-family:var(--font-mono); font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--lantern); margin-bottom:8px; }
+  h1{
+    font-family:var(--font-display); font-weight:400; font-size:36px; letter-spacing:0.5px; text-transform:uppercase;
+    background:var(--gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .page-desc{ color:var(--fog); font-size:14.5px; margin-top:8px; max-width:600px; }
+
+  .btn{
+    all:unset; cursor:pointer; font-family:var(--font-body); font-weight:800; font-size:13px;
+    padding:10px 18px; border-radius:9px; display:inline-flex; align-items:center; gap:6px;
+    background:var(--gradient); color:#fff; transition:filter 0.15s, transform 0.1s;
+  }
+  .btn:hover{ filter:brightness(1.1); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.ghost{ background:transparent; color:var(--fog); border:1px solid var(--border); }
+  .btn.ghost:hover{ color:var(--white); border-color:var(--fog-dim); }
+  .btn.small{ padding:6px 12px; font-size:12px; }
+
+  .card{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+  .avatar{
+    width:42px; height:42px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:14px; background:linear-gradient(135deg, var(--mid), var(--dark));
+    border:1px solid var(--border); color:var(--lantern);
+  }
+  .avatar.lg{ width:56px; height:56px; font-size:18px; }
+
+  /* Post card */
+  .post-head{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .post-name{ font-weight:800; font-size:14px; }
+  .post-meta{ font-size:11.5px; color:var(--fog-dim); }
+  .post-tag{ font-size:10.5px; padding:3px 9px; border-radius:20px; background:rgba(168,85,247,0.15); color:var(--teal); font-weight:700; margin-left:6px; text-transform:uppercase; letter-spacing:0.3px;}
+  .post-title{ font-weight:800; font-size:16px; margin-bottom:6px; }
+  .post-body{ font-size:13.5px; color:var(--fog); line-height:1.6; margin-bottom:10px; }
+  .post-link{ font-size:12.5px; color:var(--lantern); text-decoration:none; word-break:break-all; }
+  .post-actions{ display:flex; gap:16px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+  .post-actions button{ all:unset; cursor:pointer; font-size:13px; color:var(--fog); font-weight:700; display:flex; align-items:center; gap:6px; }
+  .post-actions button.liked{ color:var(--teal); }
+  .post-actions button:hover{ color:var(--white); }
+  .comments{ margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+  .comment{ background:var(--dark); border-radius:8px; padding:8px 12px; font-size:12.5px; }
+  .comment b{ color:var(--white); }
+  .comment span{ color:var(--fog); }
+  .comment-add{ display:flex; gap:8px; margin-top:10px; }
+  .comment-add input{ flex:1; background:var(--dark); border:1px solid var(--border); border-radius:8px; padding:8px 12px; color:var(--white); font-size:12.5px; }
+
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:11.5px; color:var(--fog); margin-bottom:6px; font-weight:700; letter-spacing:0.3px; }
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--dark); border:1px solid var(--border); border-radius:8px; padding:10px 12px;
+    color:var(--white); font-family:var(--font-body); font-size:13.5px;
+  }
+  .field textarea{ min-height:70px; resize:vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:1.5px solid var(--lantern); border-color:var(--lantern); }
+
+  .empty{ border:1px dashed var(--border); border-radius:12px; padding:32px; text-align:center; color:var(--fog-dim); font-size:13.5px; }
+
+  /* Rules page */
+  .rule{ display:flex; gap:14px; padding:16px 0; border-bottom:1px solid var(--border); }
+  .rule:last-child{ border-bottom:none; }
+  .rule-num{ font-family:var(--font-display); font-size:22px; color:var(--lantern); width:36px; flex-shrink:0; }
+  .rule-title{ font-weight:800; font-size:14.5px; margin-bottom:4px; }
+  .rule-body{ font-size:13px; color:var(--fog); line-height:1.6; }
+
+  /* Spotlight */
+  .spotlight-hero{
+    background: radial-gradient(ellipse at top left, rgba(168,85,247,0.15), transparent 60%), var(--panel);
+    border:1px solid var(--border); border-radius:16px; padding:28px; margin-bottom:24px;
+  }
+  .spotlight-crown{ font-size:13px; color:var(--ember); font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+  .spotlight-name{ font-family:var(--font-script); font-size:32px; }
+  .prize-box{ display:flex; gap:14px; align-items:center; margin-top:16px; padding:14px; background:var(--dark); border-radius:10px; border:1px solid var(--border);}
+  .prize-box .ic{ font-size:26px; }
+
+  /* Chat */
+  .chat-wrap{ background:var(--panel); border:1px solid var(--border); border-radius:14px; display:flex; flex-direction:column; height:560px; }
+  .chat-head{ padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  .chat-head .dot{ width:8px; height:8px; border-radius:50%; background:var(--teal); box-shadow:0 0 8px var(--teal); }
+  .chat-messages{ flex:1; overflow-y:auto; padding:18px 20px; display:flex; flex-direction:column; gap:12px; }
+  .msg{ max-width:80%; }
+  .msg .who{ font-size:11px; font-weight:800; color:var(--lantern); margin-bottom:2px; }
+  .msg .bubble{ background:var(--dark); border:1px solid var(--border); border-radius:12px; padding:9px 13px; font-size:13.5px; line-height:1.5; }
+  .chat-input{ display:flex; gap:10px; padding:14px 16px; border-top:1px solid var(--border); }
+  .chat-input input{ flex:1; background:var(--dark); border:1px solid var(--border); border-radius:20px; padding:11px 16px; color:var(--white); font-size:13.5px; }
+
+  /* Age gate + name gate */
+  .gate-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .gate-card{ text-align:center; max-width:360px; }
+  .gate-mark{ font-family:var(--font-display); font-size:44px; letter-spacing:1px; text-transform:uppercase;
+    background:var(--gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .gate-sub{ font-family:var(--font-script); font-size:18px; margin-bottom:22px; }
+  .gate-text{ color:var(--fog); font-size:13.5px; margin-bottom:22px; line-height:1.6; }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--mid); border-radius:4px; }
+
+  @media (max-width: 820px){ .sidebar{ display:none; } main{ padding:22px 16px 60px; } }
+</style>
+</head>
+<body>
+
+<div class="mist-layer l1"></div>
+<div class="mist-layer l2"></div>
+
+<div id="root"></div>
+
+<script>
+/* ---------------- Storage ----------------
+   Shared data (feed posts, chat, creators, spotlight) is visible to
+   everyone who opens this platform — that's the point of a public feed.
+   Your own display name is kept private to your device. */
+const hasClaudeStorage = typeof window.storage !== 'undefined';
+const S = {
+  async get(key, shared, fallback){
+    try{
+      if(hasClaudeStorage){
+        const r = await window.storage.get(key, shared);
+        return r ? JSON.parse(r.value) : fallback;
+      }
+      const raw = (shared ? localStorage.getItem('ntm7pub:'+key) : localStorage.getItem('ntm7me:'+key));
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  },
+  async set(key, shared, value){
+    try{
+      if(hasClaudeStorage){
+        await window.storage.set(key, JSON.stringify(value), shared);
+      }else{
+        const k = (shared ? 'ntm7pub:' : 'ntm7me:') + key;
+        localStorage.setItem(k, JSON.stringify(value));
+      }
+    }catch(e){ console.error('storage set failed', e); }
+  }
+};
+const uid = () => Math.random().toString(36).slice(2,9);
+const now = () => new Date().toISOString();
+const fmt = (iso) => { const d=new Date(iso); return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); };
+const initials = (name) => name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+let state = { posts: [], creators: [], chat: [], nominations: [], spotlight: null };
+let me = null; // { name, path }
+let activeTab = 'feed';
+
+async function loadAll(){
+  state.posts = await S.get('posts', true, []);
+  state.creators = await S.get('creators', true, []);
+  state.chat = await S.get('chat', true, []);
+  state.nominations = await S.get('nominations', true, []);
+  state.spotlight = await S.get('spotlight', true, null);
+}
+
+/* ---------------- Age gate ---------------- */
+function renderAgeGate(){
+  document.getElementById('root').innerHTML = `
+    <div class="gate-screen"><div class="gate-card">
+      <div class="gate-mark">NTM7</div>
+      <div class="gate-sub">Night Time Mist ♛</div>
+      <div class="gate-text">This platform connects small talent with the world — creators post, get feedback, and grow. NTM7 is built for ages 16 and up.</div>
+      <div class="field" style="text-align:left;"><label>Confirm your age</label></div>
+      <button class="btn" id="ageYes" style="width:100%; justify-content:center; margin-bottom:10px;">I'm 16 or older</button>
+      <button class="btn ghost" id="ageNo" style="width:100%; justify-content:center;">I'm under 16</button>
+    </div></div>
+  `;
+  document.getElementById('ageYes').onclick = ()=>{
+    sessionStorage.setItem('ntm7:age_ok','1');
+    boot();
+  };
+  document.getElementById('ageNo').onclick = ()=>{
+    document.getElementById('root').innerHTML = `
+      <div class="gate-screen"><div class="gate-card">
+        <div class="gate-mark">NTM7</div>
+        <div class="gate-text" style="margin-top:20px;">NTM7 is for creators 16 and up. Come back and join the movement when you're old enough — the mist will still be here.</div>
+      </div></div>`;
+  };
+}
+
+/* ---------------- Account gate ---------------- */
+async function renderNameGate(){
+  document.getElementById('root').innerHTML = `
+    <div class="gate-screen"><div class="gate-card" style="max-width:380px;">
+      <div class="gate-mark">NTM7</div>
+      <div class="gate-sub">You're a Mist Walker</div>
+      <div class="gate-text">Create your NTM7 profile. Open to every background, every genre, every skill level — small talent, welcomed in.</div>
+      <div class="field" style="text-align:left;"><label>Display name</label><input id="meName" placeholder="e.g. KWYL347"></div>
+      <div class="field" style="text-align:left;"><label>Email</label><input id="meEmail" type="email" placeholder="you@email.com"></div>
+      <div class="field" style="text-align:left;"><label>What do you create</label>
+        <select id="mePath"><option>Artist</option><option>Producer</option><option>Entrepreneur</option><option>Fan / Supporter</option></select>
+      </div>
+      <button class="btn" id="meSave" style="width:100%; justify-content:center;">Enter NTM7</button>
+      <div class="post-meta" style="margin-top:14px; text-align:left; line-height:1.5;">This is a working prototype: your name and email are only stored on this device right now, not on a secure server. Real password-protected accounts get switched on when this connects to Supabase — see the setup notes in chat.</div>
+    </div></div>
+  `;
+  document.getElementById('meSave').onclick = async ()=>{
+    const name = document.getElementById('meName').value.trim();
+    const email = document.getElementById('meEmail').value.trim();
+    if(!name || !email) return;
+    me = { name, email, path: document.getElementById('mePath').value };
+    await S.set('me', false, me);
+    if(me.path !== 'Fan / Supporter' && !state.creators.find(c=>c.name.toLowerCase()===name.toLowerCase())){
+      state.creators.push({ id: uid(), name: me.name, path: me.path, bio:'', createdAt: now() });
+      await S.set('creators', true, state.creators);
+    }
+    renderApp();
+  };
+}
+
+/* ---------------- App shell ---------------- */
+function renderApp(){
+  document.getElementById('root').innerHTML = `
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="mark">NTM7</div>
+          <div class="sub">Night Time Mist ♛</div>
+          <div class="loc">🇯🇲 Manchester, Jamaica</div>
+        </div>
+        <nav class="tabs" id="navTabs">
+          <button data-tab="feed"><span class="ic">◆</span>Discover Feed</button>
+          <button data-tab="creators"><span class="ic">☁</span>Creators</button>
+          <button data-tab="spotlight"><span class="ic">★</span>Spotlight & Prize</button>
+          <button data-tab="chat"><span class="ic">✎</span>Chat Room</button>
+          <button data-tab="membership"><span class="ic">♛</span>Membership</button>
+          <button data-tab="rules"><span class="ic">⟡</span>Community Rules</button>
+        </nav>
+        <div class="whoami">
+          <div class="lbl">Posting as</div>
+          <div class="name">${me.name}</div>
+          <button id="switchMe">switch profile</button>
+        </div>
+      </aside>
+      <main id="mainArea"></main>
+    </div>
+  `;
+  document.getElementById('switchMe').onclick = async ()=>{
+    me = null; await S.set('me', false, null); renderNameGate();
+  };
+  document.getElementById('navTabs').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-tab]'); if(!btn) return;
+    activeTab = btn.dataset.tab; renderTab();
+  });
+  renderTab();
+}
+
+function renderTab(){
+  document.querySelectorAll('#navTabs button').forEach(b=> b.classList.toggle('active', b.dataset.tab===activeTab));
+  const main = document.getElementById('mainArea');
+  if(activeTab==='feed') main.innerHTML = renderFeed();
+  else if(activeTab==='creators') main.innerHTML = renderCreators();
+  else if(activeTab==='spotlight') main.innerHTML = renderSpotlight();
+  else if(activeTab==='chat') main.innerHTML = renderChat();
+  else if(activeTab==='membership') main.innerHTML = renderMembership();
+  else if(activeTab==='rules') main.innerHTML = renderRules();
+  attachTabHandlers();
+  if(activeTab==='chat'){
+    const box = document.getElementById('chatMessages');
+    if(box) box.scrollTop = box.scrollHeight;
+  }
+}
+
+/* ---------------- Feed ---------------- */
+function renderFeed(){
+  const posts = [...state.posts].sort((a,b)=> b.createdAt.localeCompare(a.createdAt));
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Discover</div>
+      <h1>The Feed</h1>
+      <p class="page-desc">Small talent, put out into the world. All backgrounds, all genres, all skill levels welcome — post your work, give feedback, build each other up.</p>
+    </div>
+    <div class="card">
+      <div class="field"><label>Title</label><input id="pTitle" placeholder="What are you dropping?"></div>
+      <div class="field"><label>Link (music, video, socials)</label><input id="pLink" placeholder="https://..."></div>
+      <div class="field"><label>Description</label><textarea id="pDesc" placeholder="Tell people what this is"></textarea></div>
+      <div class="field"><label>Tag</label>
+        <select id="pTag"><option>Music</option><option>Video</option><option>Content</option><option>Business</option><option>Art</option></select>
+      </div>
+      <button class="btn" id="postBtn">Post to the Feed</button>
+    </div>
+    ${posts.length ? posts.map(renderPost).join('') : `<div class="empty">Nothing posted yet — be the first Mist Walker to drop something.</div>`}
+  `;
+}
+function renderPost(p){
+  const liked = (p.likes||[]).includes(me.name);
+  return `
+  <div class="card">
+    <div class="post-head">
+      <div class="avatar">${initials(p.creatorName)}</div>
+      <div>
+        <div class="post-name">${p.creatorName} <span class="post-tag">${p.tag}</span></div>
+        <div class="post-meta">${fmt(p.createdAt)}</div>
+      </div>
+    </div>
+    <div class="post-title">${p.title}</div>
+    ${p.description ? `<div class="post-body">${p.description}</div>` : ''}
+    ${p.link ? `<a class="post-link" href="${p.link}" target="_blank" rel="noopener">${p.link}</a>` : ''}
+    <div class="post-actions">
+      <button class="${liked?'liked':''}" data-like="${p.id}">♥ ${(p.likes||[]).length} feedback likes</button>
+      <button data-focus-comment="${p.id}">💬 ${(p.comments||[]).length} comments</button>
+    </div>
+    <div class="comments">
+      ${(p.comments||[]).map(c=>`<div class="comment"><b>${c.name}</b> <span>${fmt(c.date)}</span><br>${c.text}</div>`).join('')}
+    </div>
+    <div class="comment-add">
+      <input placeholder="Leave feedback..." id="c-${p.id}">
+      <button class="btn small" data-comment="${p.id}">Send</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------- Creators ---------------- */
+function renderCreators(){
+  const list = [...state.creators].sort((a,b)=>a.name.localeCompare(b.name));
+  return `
+    <div class="page-head">
+      <div class="eyebrow">People</div>
+      <h1>Creators</h1>
+      <p class="page-desc">Everyone who's shown up as an Artist, Producer, or Entrepreneur on NTM7.</p>
+    </div>
+    ${list.length ? list.map(c=>`
+      <div class="card" style="display:flex; align-items:center; gap:14px;">
+        <div class="avatar lg">${initials(c.name)}</div>
+        <div>
+          <div class="post-name">${c.name} <span class="post-tag">${c.path}</span></div>
+          <div class="post-meta">${(state.posts.filter(p=>p.creatorName===c.name)).length} posts on the feed</div>
+        </div>
+      </div>`).join('') : `<div class="empty">No creators yet.</div>`}
+  `;
+}
+
+/* ---------------- Spotlight & Prize ---------------- */
+function renderSpotlight(){
+  const s = state.spotlight;
+  const noms = [...state.nominations].sort((a,b)=>b.date.localeCompare(a.date));
+  return `
+    <div class="page-head">
+      <div class="eyebrow">One Mist Walker, Every Month</div>
+      <h1>Spotlight & Prize</h1>
+      <p class="page-desc">NTM7 exists to put small talent in front of the world. Each month, one Mist Walker gets the spotlight.</p>
+    </div>
+    <div class="spotlight-hero">
+      <div class="spotlight-crown">♛ Current Spotlight</div>
+      ${s ? `
+        <div class="spotlight-name">${s.name}</div>
+        <div class="post-body" style="margin-top:8px;">${s.reason}</div>
+      ` : `<div class="page-desc">No one's been spotlighted yet — nominate someone below.</div>`}
+      <div class="prize-box">
+        <div class="ic">🏆</div>
+        <div>
+          <div style="font-weight:800; font-size:13.5px;">This month's prize</div>
+          <div class="post-meta">Placeholder — set the real prize and official rules before this goes live. No purchase necessary, void where prohibited, entrants under 18 may need guardian consent depending on your region.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field"><label>Nominate a Mist Walker</label><input id="nomName" placeholder="Their name"></div>
+      <div class="field"><label>Why they deserve it</label><textarea id="nomReason" placeholder="What makes their work stand out"></textarea></div>
+      <button class="btn" id="nomBtn">Submit Nomination</button>
+    </div>
+    <div class="section-title" style="font-family:var(--font-script); font-size:22px; margin-bottom:10px;">Nominations</div>
+    ${noms.length ? noms.map(n=>`
+      <div class="card">
+        <div class="post-name">${n.name}</div>
+        <div class="post-body">${n.reason}</div>
+        <div class="post-meta">nominated by ${n.by} · ${fmt(n.date)}</div>
+      </div>`).join('') : `<div class="empty">No nominations yet.</div>`}
+  `;
+}
+
+/* ---------------- Chat ---------------- */
+function renderChat(){
+  const msgs = [...state.chat].sort((a,b)=>a.date.localeCompare(b.date));
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Live</div>
+      <h1>Chat Room</h1>
+      <p class="page-desc">One shared room for every Mist Walker on NTM7 right now.</p>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-head"><span class="dot"></span><span style="font-weight:800; font-size:13.5px;">NTM7 Community Room</span></div>
+      <div class="chat-messages" id="chatMessages">
+        ${msgs.length ? msgs.map(m=>`
+          <div class="msg"><div class="who">${m.name}</div><div class="bubble">${m.text}</div></div>
+        `).join('') : `<div class="empty">Say something — you're the first one here.</div>`}
+      </div>
+      <div class="chat-input">
+        <input id="chatInput" placeholder="Message the room...">
+        <button class="btn small" id="chatSend">Send</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Membership / Payment ---------------- */
+function renderMembership(){
+  const tiers = [
+    ['Mist Walker', 'Free', ['Post to the feed', 'Join the chat room', 'Get nominated for Spotlight']],
+    ['Mist Walker+', '$4.99/mo', ['Everything in Free', 'Priority feedback from the founder', 'Badge on your profile']],
+    ['NTM7 Backer', '$14.99/mo', ['Everything in Plus', 'Early access to Spotlight drops', 'Name in monthly credits']]
+  ];
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Support The Movement</div>
+      <h1>Membership</h1>
+      <p class="page-desc">Card payments aren't switched on yet. When they are, they'll run through Stripe — NTM7 never sees or stores your card number.</p>
+    </div>
+    <div class="card" style="display:flex; gap:10px; align-items:flex-start; background:rgba(242,193,78,0.06); border-color:rgba(242,193,78,0.3);">
+      <div style="font-size:18px;">⚠</div>
+      <div class="post-body" style="margin:0;">This button is a placeholder. Clicking it won't charge anything — real card payments need a connected Stripe account first.</div>
+    </div>
+    <div class="card-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px;">
+      ${tiers.map(t=>`
+        <div class="card">
+          <div class="post-name" style="font-size:16px;">${t[0]}</div>
+          <div style="font-family:var(--font-display); font-size:26px; margin:8px 0; background:var(--gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;">${t[1]}</div>
+          <div class="row-list">${t[2].map(f=>`<div class="post-meta">✓ ${f}</div>`).join('')}</div>
+          <button class="btn small" style="width:100%; justify-content:center; margin-top:14px;" data-tier-cta="${t[0]}">Pay with card</button>
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+/* ---------------- Rules ---------------- */
+function renderRules(){
+  const rules = [
+    ['All Are Welcome', 'Every background, culture, genre, and skill level has a place here. NTM7 grows by including small talent the rest of the world overlooks — not gatekeeping it.'],
+    ['Respect the Mist', 'No hate, harassment, or bullying — of other creators, fans, or anyone else. Disagree with the work, never attack the person.'],
+    ['Credit the Culture', "If you're building on someone else's beat, video, or idea, say so. Stealing credit kills trust fast."],
+    ['Real Talk Only', 'No spam, no fake likes or bot engagement, no posting just to flood the feed. Every post should be something you actually made.'],
+    ['Stay Safe', "NTM7 is 16+. No explicit, violent, or dangerous content. Never share anyone's personal info without permission."],
+    ['Feedback Builds, It Doesn\'t Break', "Comments are for real feedback — what's working, what could be sharper. Not a place to tear people down."],
+    ['One Movement, One Family', "We move in silence, we rise through the mist — together. Break these rules and you're out."]
+  ];
+  return `
+    <div class="page-head">
+      <div class="eyebrow">Read This First</div>
+      <h1>Community Rules</h1>
+      <p class="page-desc">You're not just a follower, you're family. Family still has rules.</p>
+    </div>
+    <div class="card">
+      ${rules.map((r,i)=>`
+        <div class="rule">
+          <div class="rule-num">${String(i+1).padStart(2,'0')}</div>
+          <div><div class="rule-title">${r[0]}</div><div class="rule-body">${r[1]}</div></div>
+        </div>`).join('')}
+    </div>
+    <div class="empty">Breaking these rules can get a post removed or an account suspended. To report something, message the founder directly.</div>
+  `;
+}
+
+/* ---------------- Handlers ---------------- */
+function attachTabHandlers(){
+  const postBtn = document.getElementById('postBtn');
+  if(postBtn) postBtn.onclick = async ()=>{
+    const title = document.getElementById('pTitle').value.trim();
+    if(!title) return;
+    state.posts.push({
+      id:uid(), creatorName: me.name, title,
+      link: document.getElementById('pLink').value.trim(),
+      description: document.getElementById('pDesc').value.trim(),
+      tag: document.getElementById('pTag').value,
+      likes: [], comments: [], createdAt: now()
+    });
+    await S.set('posts', true, state.posts);
+    renderTab();
+  };
+  document.querySelectorAll('[data-like]').forEach(b=>{
+    b.onclick = async ()=>{
+      const p = state.posts.find(x=>x.id===b.dataset.like);
+      p.likes = p.likes || [];
+      const i = p.likes.indexOf(me.name);
+      if(i>=0) p.likes.splice(i,1); else p.likes.push(me.name);
+      await S.set('posts', true, state.posts);
+      renderTab();
+    };
+  });
+  document.querySelectorAll('[data-focus-comment]').forEach(b=>{
+    b.onclick = ()=>{ const el = document.getElementById('c-'+b.dataset.focusComment); if(el) el.focus(); };
+  });
+  document.querySelectorAll('[data-comment]').forEach(b=>{
+    b.onclick = async ()=>{
+      const input = document.getElementById('c-'+b.dataset.comment);
+      const text = input.value.trim(); if(!text) return;
+      const p = state.posts.find(x=>x.id===b.dataset.comment);
+      p.comments = p.comments || [];
+      p.comments.push({id:uid(), name: me.name, text, date: now()});
+      await S.set('posts', true, state.posts);
+      renderTab();
+    };
+  });
+  const nomBtn = document.getElementById('nomBtn');
+  if(nomBtn) nomBtn.onclick = async ()=>{
+    const name = document.getElementById('nomName').value.trim();
+    const reason = document.getElementById('nomReason').value.trim();
+    if(!name) return;
+    state.nominations.push({id:uid(), name, reason, by: me.name, date: now()});
+    await S.set('nominations', true, state.nominations);
+    renderTab();
+  };
+  document.querySelectorAll('[data-tier-cta]').forEach(b=>{
+    b.onclick = ()=>{
+      alert('Card payments aren\'t connected yet — this platform needs a real Stripe account wired in first before any card can be charged. Nothing was charged just now.');
+    };
+  });
+  const chatSend = document.getElementById('chatSend');
+  if(chatSend){
+    const send = async ()=>{
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim(); if(!text) return;
+      state.chat.push({id:uid(), name: me.name, text, date: now()});
+      await S.set('chat', true, state.chat);
+      input.value=''; renderTab();
+    };
+    chatSend.onclick = send;
+    document.getElementById('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+  }
+}
+
+/* ---------------- Boot ---------------- */
+async function boot(){
+  document.getElementById('root').innerHTML = `<div class="gate-screen"><div class="gate-mark">Loading the mist...</div></div>`;
+  if(sessionStorage.getItem('ntm7:age_ok') !== '1'){ renderAgeGate(); return; }
+  await loadAll();
+  me = await S.get('me', false, null);
+  if(!me){ renderNameGate(); return; }
+  renderApp();
+}
+boot();
+</script>
+</body>
+</html>
